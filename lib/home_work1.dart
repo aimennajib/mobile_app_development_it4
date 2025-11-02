@@ -45,6 +45,7 @@ class _HomeWork1State extends State<HomeWork1> {
                 backgroundColor: MaterialStateProperty.all(Colors.brown),
                 foregroundColor: MaterialStateProperty.all(Colors.white),
               ),
+              
               onPressed: () {
                 setState(() {
                   counter2++;
