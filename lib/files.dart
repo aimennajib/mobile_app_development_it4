@@ -1,7 +1,5 @@
 // login_page.dart
-import 'dart:convert';
 import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -24,38 +22,46 @@ class _FilesState extends State<Files> {
     super.dispose();
   }
 
-  void showFilePath() async {
-    final dir = await getApplicationSupportDirectory();
-    print(dir.path);
-  }
-
+  // جلب مجلد التطبيق
   Future<Directory> _appSupportDir() async {
     return await getApplicationSupportDirectory();
   }
 
+  // ملف التخزين
   Future<File> _credentialsFile() async {
     final dir = await _appSupportDir();
-    final file = File('${dir.path}/credentials.json');
+    final file = File('${dir.path}/credentials.txt');
     return file;
   }
 
+  // حفظ البيانات في الملف كنص عادي
   Future<void> _saveCredentialsToFile(String username, String password) async {
     setState(() => _saving = true);
     try {
       final file = await _credentialsFile();
 
-      final Map<String, String> data = {
-        'username': username,
-        'password': password,
-      };
-      await file.writeAsString(jsonEncode(data), flush: true);
+      // التأكد من أن المجلد موجود
+      if (!await file.parent.exists()) {
+        await file.parent.create(recursive: true);
+      }
+
+      // كتابة البيانات كنص عادي: كل سطر قيمة
+      String content = 'username:$username\npassword:$password';
+      await file.writeAsString(content, flush: true);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم حفظ البيانات بنجاح')),
+      );
     } catch (e) {
-      rethrow;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('فشل الحفظ: $e')),
+      );
     } finally {
       setState(() => _saving = false);
     }
   }
 
+  // عند الضغط على زر حفظ
   void _onSavePressed() async {
     final username = _userController.text.trim();
     final password = _passController.text;
@@ -67,74 +73,122 @@ class _FilesState extends State<Files> {
       return;
     }
 
+    await _saveCredentialsToFile(username, password);
+  }
+
+  // عند الضغط على زر عرض المحتوى
+  void _onShowPressed() async {
     try {
-      await _saveCredentialsToFile(username, password);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم حفظ البيانات بنجاح في ملف التطبيق')),
-      );
-      // للعرض: مسح الحقول (اختياري)
-      // _userController.clear();
-      // _passController.clear();
+      final file = await _credentialsFile();
+      if (await file.exists()) {
+        final content = await file.readAsString();
+
+        showDialog(
+          context: context,
+          builder: (_) => AlertDialog(
+            title: const Text("محتوى الملف"),
+            content: Text(content),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text("إغلاق"),
+              ),
+            ],
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('الملف غير موجود')),
+        );
+      }
     } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('فشل الحفظ: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('خطأ عند قراءة الملف: $e')),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    double height = MediaQuery.of(context).size.height;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('تسجيل الدخول')),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
+      backgroundColor: const Color(0xFF219ebc),
+      body: SingleChildScrollView(
         child: Column(
           children: [
-            TextField(
-              controller: _userController,
-              decoration: const InputDecoration(
-                labelText: 'اسم المستخدم',
-                border: OutlineInputBorder(),
+            Container(
+              height: 160,
+              width: double.infinity,
+              color: const Color(0xFF219ebc),
+              child: Center(
+                child: Text(
+                  "تسجيل الدخول",
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _passController,
-              obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'كلمة المرور',
-                border: OutlineInputBorder(),
+            SizedBox(height: 15),
+            Container(
+              height: height * 0.80,
+              width: double.infinity,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(30),
+                  topRight: Radius.circular(30),
+                ),
               ),
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton.icon(
-              onPressed: _saving ? null : _onSavePressed,
-              icon: _saving
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.save),
-              label: const Text('حفظ إلى ملف'),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                final file = await _credentialsFile();
-                if (await file.exists()) {
-                  final content = await file.readAsString();
-                  final data = jsonDecode(content);
-
-                  showDialog(
-                    context: context,
-                    builder: (_) => AlertDialog(
-                      title: const Text("محتوى الملف"),
-                      content: Text(data.toString()),
+              child: Padding(
+                padding: const EdgeInsets.all(20.0),
+                child: Column(
+                  children: [
+                    TextField(
+                      controller: _userController,
+                      decoration: const InputDecoration(
+                        labelText: 'اسم المستخدم',
+                        border: OutlineInputBorder(),
+                      ),
                     ),
-                  );
-                }
-              },
-              child: const Text("عرض محتوى الملف"),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _passController,
+                      obscureText: true,
+                      decoration: const InputDecoration(
+                        labelText: 'كلمة المرور',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    ElevatedButton.icon(
+                      onPressed: _saving ? null : _onSavePressed,
+                      icon: _saving
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.save),
+                      label: const Text('حفظ'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF219ebc),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ElevatedButton(
+                      onPressed: _onShowPressed,
+                      child: const Text("عرض محتوى الملف"),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF219ebc),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
