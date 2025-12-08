@@ -1,37 +1,53 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_app_development_it4/home_screen.dart';
-
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mobile_app_development_it4/sign_in.dart';
 
-class Login extends StatelessWidget {
+class Login extends StatefulWidget {
   const Login({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final _formKey = GlobalKey<FormState>();
-    String _name = '';
-    String _email = '';
-    final TextEditingController _passwordController = TextEditingController();
+  State<Login> createState() => _LoginState();
+}
 
-    double height;
+class _LoginState extends State<Login> {
+  final _formKey = GlobalKey<FormState>();
+  TextEditingController _nameController = TextEditingController();
+  TextEditingController _passwordController = TextEditingController();
 
-    height = MediaQuery.of(context).size.height;
-    void _submitForm() {
-      if (_formKey.currentState!.validate()) {
-        _formKey.currentState!.save();
-        print(
-          'Name: $_name, Email: $_email, Password : ${_passwordController.text}',
-        );
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => HomeScreen()),
-        );
-      }
+
+  Future<void> saveData() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString("saved_username", _nameController.text);
+    await prefs.setString("saved_password", _passwordController.text);
+  }
+
+
+  void submitForm(BuildContext context) async {
+    if (_formKey.currentState!.validate()) {
+      await saveData();
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("تم إنشاء الحساب بنجاح")));
+
+      _nameController.clear();
+      _passwordController.clear();
+
+     
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => HomeScreen()),
+      );
     }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    double height = MediaQuery.of(context).size.height;
 
     return Scaffold(
       backgroundColor: Color(0xFF219ebc),
-
       body: SingleChildScrollView(
         child: Column(
           children: [
@@ -39,20 +55,15 @@ class Login extends StatelessWidget {
               height: 160,
               width: double.infinity,
               color: Color(0xFF219ebc),
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(60.0),
-                    child: Text(
-                      " انشاء حساب جديد",
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
+              child: Center(
+                child: Text(
+                  "إنشاء حساب جديد",
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
                   ),
-                ],
+                ),
               ),
             ),
             SizedBox(height: 15),
@@ -67,105 +78,56 @@ class Login extends StatelessWidget {
                 ),
               ),
               child: Padding(
-                // padding: const EdgeInsets.only(left: 15, right: 15, top: 20),
                 padding: const EdgeInsets.all(20.0),
                 child: Form(
                   key: _formKey,
                   child: Column(
                     children: [
-                      Row(
-                        children: [
-                          Text("اسم المستخدم", textAlign: TextAlign.end),
-                        ],
-                      ),
                       TextFormField(
-                        decoration: InputDecoration(labelText: 'Name'),
+                        controller: _nameController,
+                        decoration: InputDecoration(labelText: 'اسم المستخدم'),
                         validator: (value) {
                           if (value == null || value.isEmpty) {
-                            return 'Please enter your name';
+                            return 'الرجاء إدخال اسم المستخدم';
                           }
                           return null;
                         },
-                        onSaved: (value) {
-                          _name = value!;
-                        },
                       ),
-                      // TextField(
-                      //   decoration: InputDecoration(
-                      //     focusedBorder: OutlineInputBorder(
-                      //       borderRadius: BorderRadius.circular(30.0),
-                      //       borderSide: BorderSide(color: Color(0xFF219ebc)),
-                      //     ),
-                      //     border: OutlineInputBorder(
-                      //       borderRadius: BorderRadius.circular(30.0),
-                      //     ),
-                      //   ),
-                      //   controller: _controller1,
-                      // ),
                       SizedBox(height: 20),
-                      Row(
-                        children: [
-                          Text("كلمة المرور", textAlign: TextAlign.end),
-                        ],
-                      ),
                       TextFormField(
                         controller: _passwordController,
-                        decoration: InputDecoration(labelText: 'Password'),
+                        decoration: InputDecoration(labelText: 'كلمة المرور'),
                         obscureText: true,
                         validator: (value) {
                           if (value == null || value.isEmpty) {
-                            return 'Please enter your password';
-                          } else if (value!.length < 8) {
-                            return ' password should be at least 8 chars';
-                          } else if (!RegExp("[a-z]").hasMatch(value!)) {
-                            return ' password should at least one lowercase chars';
-                          } else if (!RegExp("[A-Z]").hasMatch(value!)) {
-                            return ' password should at least one uppercase chars';
-                          } else if (!RegExp(
-                            "[!#\$%&'*+-/=?^_`{|}~@]",
-                          ).hasMatch(value!)) {
-                            return ' password should at least one symbol';
-                          } else if (!RegExp("[0-9]").hasMatch(value!)) {
-                            return ' password should at least one number';
+                            return 'الرجاء إدخال كلمة المرور';
+                          } else if (value.length < 8) {
+                            return 'كلمة المرور يجب أن تكون 8 أحرف على الأقل';
                           }
                           return null;
                         },
                       ),
-
-                      // SizedBox(height: 10),
                       SizedBox(height: 30),
-
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Color(0xFF219ebc),
                         ),
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => HomeScreen(),
-                            ),
-                          );
-                        },
+                        onPressed: () => submitForm(context),
                         child: Text(
-                          ' انشاء حساب',
+                          'إنشاء حساب',
                           style: TextStyle(color: Colors.white),
                         ),
                       ),
-
-                      ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Color(0xFF219ebc),
-                        ),
+                      TextButton(
                         onPressed: () {
-                          Navigator.push(
+                          Navigator.pushReplacement(
                             context,
                             MaterialPageRoute(builder: (context) => SignIn()),
                           );
                         },
                         child: Text(
-                          '  الرجوع',
-                          style: TextStyle(color: Colors.white),
+                          "لديك حساب؟ تسجيل الدخول",
+                          style: TextStyle(color: Color(0xFF219ebc)),
                         ),
                       ),
                     ],
